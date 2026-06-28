@@ -33,8 +33,8 @@ PHOTO_50_DISCOUNT = os.environ.get("PHOTO_50_DISCOUNT", "https://64.media.tumblr
 PHOTO_FREE_ACCESS = os.environ.get("PHOTO_FREE_ACCESS", "https://64.media.tumblr.com/499507883dfc3845c5ba3e5d803e7d95/a86dae9afb80d4dd-d5/s500x750/34a8cad10b882f8dac851eed1ab352e0b7845a51.jpg")
 
 # --- TIMING CONFIGURATION ---
-WAIT_TIME = 10  # Seconds to check after they get preview link
-FORTY_MINUTES = 10  # 40 minutes in seconds for real production funnel
+WAIT_TIME = 2400  # Seconds to check after they get preview link
+FORTY_MINUTES = 2400  # 40 minutes in seconds for real production funnel
 # ----------------------------
 
 
