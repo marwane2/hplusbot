@@ -1,12 +1,10 @@
 import os
 import logging
 import asyncio
-import time
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import (
     Application,
     ChatJoinRequestHandler,
-    CallbackQueryHandler,
     CommandHandler,  
     ContextTypes  
 )
@@ -71,23 +69,8 @@ async def track_join_request(update: Update, context: ContextTypes.DEFAULT_TYPE)
     await initiate_funnel(context.bot, context.job_queue, user_id)
 
 
-async def handle_funnel_clicks(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Processes inline button clicks purely to update text. No background jobs are triggered here."""
-    query = update.callback_query
-    await query.answer()
-    data = query.data
-
-    try:
-        if data.startswith("claim_discount_30_"):
-            await query.edit_message_caption(caption=f"⚡ Your 30% DISCOUNT link :\n{DISCOUNT_LINK}\n(Expires soon!)")
-        elif data.startswith("claim_discount_50_"):
-            await query.edit_message_caption(caption=f"🔥 Your 50% DISCOUNT link :\n{DISCOUNT_50_LINK}\n(Expires soon!)")
-    except Exception as e:
-        logging.error(f"Error handling button click: {e}")
-
-
 async def check_vip_status_day_1(context: ContextTypes.DEFAULT_TYPE):
-    """Triggers 24 hours after entry. Offers 30% off, then schedules Day 2."""
+    """Triggers 24 hours after entry. Offers 30% off URL button, then schedules Day 2."""
     job = context.job
     user_id = job.data  
 
@@ -96,17 +79,20 @@ async def check_vip_status_day_1(context: ContextTypes.DEFAULT_TYPE):
         is_vip = member.status in ["member", "administrator", "creator"]
 
         if not is_vip:
-            keyboard = [[InlineKeyboardButton("⚡ 30% DISCOUNT", callback_data=f"claim_discount_30_{user_id}")]]
+            keyboard = [
+              [InlineKeyboardButton("⚡ 30% DISCOUNT", url=DISCOUNT_LINK)],
+              [InlineKeyboardButton("H+ 🌶️ Previews", url=ACCESS_LINK)]
+            ]
             reply_markup = InlineKeyboardMarkup(keyboard)
             
             await context.bot.send_photo(
                 chat_id=user_id,
                 photo=PHOTO_30_DISCOUNT,
-                caption="We noticed you haven't joined the VIP channel yet. Don't miss out! Here is a special discount:",
+                caption="We noticed you haven't joined the VIP channel yet. Don't miss out! \nHere is a special discount (Expires in 24h)",
                 reply_markup=reply_markup
             )
             
-        # Schedule Day 2 Check (Runs 24 hours after Day 1 check, regardless of VIP status to keep pipeline uniform)
+        # Schedule Day 2 Check (Runs 24 hours after Day 1 check)
         context.job_queue.run_once(
             check_vip_status_day_2,
             when=TWENTY_FOUR_HOURS,
@@ -120,7 +106,7 @@ async def check_vip_status_day_1(context: ContextTypes.DEFAULT_TYPE):
 
 
 async def check_vip_status_day_2(context: ContextTypes.DEFAULT_TYPE):
-    """Triggers 24 hours after Day 1 (48h total). Offers 50% off, then schedules Day 3."""
+    """Triggers 24 hours after Day 1 (48h total). Offers 50% off URL button, then schedules Day 3."""
     job = context.job
     user_id = job.data
 
@@ -129,13 +115,16 @@ async def check_vip_status_day_2(context: ContextTypes.DEFAULT_TYPE):
         is_vip = member.status in ["member", "administrator", "creator"]
 
         if not is_vip:
-            keyboard = [[InlineKeyboardButton("🔥 50% DISCOUNT", callback_data=f"claim_discount_50_{user_id}")]]
+            keyboard = [
+                [InlineKeyboardButton("🔥 50% DISCOUNT", url=DISCOUNT_50_LINK)],
+                [InlineKeyboardButton("H+ 🌶️ Previews", url=ACCESS_LINK)]
+            ]
             reply_markup = InlineKeyboardMarkup(keyboard)
 
             await context.bot.send_photo(
                 chat_id=user_id,
                 photo=PHOTO_50_DISCOUNT,
-                caption="🚨 LAST CHANCE! \nWe've dropped the price to an ultimate 50% OFF for you!",
+                caption="🚨 LAST CHANCE! \nWe've dropped the price to an ultimate 50% OFF for you!\n(Expires in 24h)",
                 reply_markup=reply_markup
             )
             
@@ -166,7 +155,7 @@ async def check_vip_status_day_3(context: ContextTypes.DEFAULT_TYPE):
                 chat_id=user_id,
                 photo=PHOTO_FREE_ACCESS,
                 caption=f"""
-We Are Giving Away Free Access To 10 People!
+We Are Giving Away Free Access To <a href='{ACCESS_LINK}'>H+ 🌶️</a> !
         
 [6/10] Left
 
@@ -177,7 +166,9 @@ Get added to the channel in 30 seconds ❤️
 rebrand.ly/hplus-unlock-access
 
 After completion click on 👉 /checkcompletion""",
+               parse_mode="HTML"
             )
+        
             logging.info(f"Delivered Day 3 absolute free access lock to user {user_id}")
     except Exception as e:
         logging.error(f"Error executing Day 3 check for {user_id}: {e}")
@@ -203,10 +194,9 @@ def main():
     # Handlers
     app.add_handler(CommandHandler("start", start_handler))
     app.add_handler(ChatJoinRequestHandler(track_join_request))
-    app.add_handler(CallbackQueryHandler(handle_funnel_clicks))
     app.add_handler(CommandHandler("checkcompletion", check_completion_handler))
 
-    logging.info("Bot logic is running with automatic 24h intervals...")
+    logging.info("Bot logic is running with automatic 24h URL buttons...")
     app.run_polling(allowed_updates=Update.ALL_TYPES, drop_pending_updates=True)
 
 
