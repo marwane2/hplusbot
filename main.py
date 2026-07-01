@@ -20,8 +20,8 @@ VIP_CHANNEL_ID = int(os.environ.get("VIP_CHANNEL_ID", "0"))
 
 # --- LINK CONFIGURATION ---
 ACCESS_LINK = os.environ.get("ACCESS_LINK", "https://t.me/+example_access")
-DISCOUNT_LINK = os.environ.get("DISCOUNT_LINK", "https://www.hijabiplus.com/join?d=30")
-DISCOUNT_50_LINK = os.environ.get("DISCOUNT_50_LINK", "https://www.hijabiplus.com/join?d=50")
+DISCOUNT_LINK = os.environ.get("DISCOUNT_LINK", "https://www.hijabiplus.com/access?d=30")
+DISCOUNT_50_LINK = os.environ.get("DISCOUNT_50_LINK", "https://www.hijabiplus.com/access?d=50")
 NEW_GROUP_LINK = os.environ.get("NEW_GROUP_LINK", "https://t.me/+example_new_group")
 ALT_GROUP_LINK = os.environ.get("ALT_GROUP_LINK", "https://t.me/+example_alt_group")
 
