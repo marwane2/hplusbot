@@ -35,16 +35,27 @@ TWENTY_FOUR_HOURS = 24 * 60 * 60  # 86400 seconds
 # ----------------------------
 
 
-async def initiate_funnel(bot, job_queue, user_id: int):
-    """Sends the initial preview link and schedules the Day 1 (24h) check."""
+async def initiate_funnel(user_id: int, context: ContextTypes.DEFAULT_TYPE):
+    """Sends the initial preview link and schedules the Day 1 (24h) check. Ignores spam."""
+    # Fetch or initialize data tracking for this specific user
+    user_state = context.application.user_data.setdefault(user_id, {})
+    
+    # ANTI-SPAM CHECK: If they already started the funnel, stop here
+    if user_state.get("funnel_active"):
+        logging.info(f"User {user_id} tried to spam the funnel trigger. Ignored.")
+        return
+
     try:
-        await bot.send_message(
+        # Flag the user as active so duplicate triggers are blocked
+        user_state["funnel_active"] = True
+
+        await context.bot.send_message(
             chat_id=user_id,
             text=f"Join H+ Previews:\n{ACCESS_LINK}\n\nKeep this chat so you don't miss out on new links!"
         )
         
         # Schedule Day 1 Check (Runs exactly 24 hours from now)
-        job_queue.run_once(
+        context.job_queue.run_once(
             check_vip_status_day_1, 
             when=TWENTY_FOUR_HOURS, 
             data=user_id, 
@@ -55,18 +66,20 @@ async def initiate_funnel(bot, job_queue, user_id: int):
         logging.info(f"Funnel initiated. Scheduled Day 1 step for user {user_id}")
     except Exception as e:
         logging.error(f"Could not send message to user {user_id}: {e}")
+        # Reset the flag if the initial message failed completely, allowing a retry
+        user_state["funnel_active"] = False
 
 
 async def start_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Triggers the funnel immediately when a user starts the bot manually."""
     user_id = update.effective_user.id
-    await initiate_funnel(context.bot, context.job_queue, user_id)
+    await initiate_funnel(user_id, context)
 
 
 async def track_join_request(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Triggers when someone requests to join the main channel."""
     user_id = update.chat_join_request.from_user.id
-    await initiate_funnel(context.bot, context.job_queue, user_id)
+    await initiate_funnel(user_id, context)
 
 
 async def check_vip_status_day_1(context: ContextTypes.DEFAULT_TYPE):
@@ -170,6 +183,10 @@ After completion click on 👉 /checkcompletion""",
             )
         
             logging.info(f"Delivered Day 3 absolute free access lock to user {user_id}")
+            
+        # Clean up user state after the funnel concludes
+        context.application.user_data.get(user_id, {}).pop("funnel_active", None)
+
     except Exception as e:
         logging.error(f"Error executing Day 3 check for {user_id}: {e}")
 
